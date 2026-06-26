@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meet Our Team &mdash; NeuroGuard</title>
+  
+  <!-- React & Babel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js" crossorigin="anonymous"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+  
+  <!-- Reuse existing dashboard styles as base + specific team overrides -->
+  <link rel="stylesheet" href="/static/style.css?v=4" />
+
+  <style>
+    /* ── Team Page Specific Overrides (Paper Theme) ── */
+    :root {
+      --bg: #f4f1ea;
+      --bg-grid: rgba(44, 74, 124, 0.08);
+      --surface: rgba(255, 252, 244, 0.9);
+      --glass: rgba(255, 252, 244, 0.65);
+      --border: rgba(44, 74, 124, 0.15);
+      --border-hi: rgba(44, 74, 124, 0.4);
+      --accent: #2c4a7c;
+      --accent-dim: #4a6b9c;
+      --accent2: #6b4c2a;
+      --accent3: #3e5c4d;
+      --text: #1a1a1a;
+      --muted: #7a6a52;
+      --muted2: #a89f8d;
+    }
+
+    body {
+      padding: 0;
+      margin: 0;
+    }
+
+    body::before {
+      display: none;
+    }
+
+    /* Navbar overrides */
+    .nav-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+    .back-link {
+      font-family: 'Special Elite', monospace;
+      color: var(--accent);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    .back-link:hover { color: var(--accent2); }
+
+    /* Hero Section */
+    .hero {
+      padding: 4rem 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px dashed var(--border-hi);
+    }
+    .hero h1 {
+      font-family: 'Crimson Pro', serif;
+      font-size: 3.5rem;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      font-weight: 700;
+      position: relative;
+      display: inline-block;
+    }
+    .hero h1::after {
+      content: '';
+      position: absolute;
+      bottom: -10px; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent2);
+      border-radius: 2px;
+      opacity: 0.6;
+    }
+    .hero .subtitle {
+      font-family: 'Crimson Pro', serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto 2rem;
+    }
+    .college-card {
+      display: inline-block;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      padding: 1rem 2rem;
+      border-radius: 4px;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.04);
+      margin-top: 1rem;
+    }
+    .college-name {
+      font-family: 'Special Elite', monospace;
+      font-size: 1.1rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+    .branch-name {
+      font-family: 'Special Elite', monospace;
+      font-size: 0.9rem;
+      color: var(--accent2);
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3rem 2rem;
+    }
+
+    /* Section Headings */
+    .section-title {
+      font-family: 'Special Elite', monospace;
+      font-size: 1.5rem;
+      color: var(--accent);
+      margin-bottom: 2rem;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+    .section-title::before, .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-hi);
+      max-width: 100px;
+    }
+
+    /* Team Grid */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+      margin-bottom: 4rem;
+    }
+
+    /* Glass Card */
+    .glass-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2rem;
+      position: relative;
+      transition: transform 0.3s, box-shadow 0.3s;
+      box-shadow: 4px 4px 0 rgba(44, 74, 124, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .glass-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 6px 6px 0 rgba(44, 74, 124, 0.12);
+      border-color: var(--border-hi);
+    }
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+      border: 1px solid rgba(255,255,255,0.7);
+      border-radius: 4px;
+    }
+    
+    /* Avatar */
+    .avatar-wrap {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      margin-bottom: 1.5rem;
+      padding: 6px;
+      border: 1px dashed var(--accent2);
+      position: relative;
+    }
+    .avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--bg);
+      filter: sepia(0.2) contrast(1.1);
+    }
+    
+    /* Card Content */
+    .member-name {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.2rem;
+    }
+    .member-roll {
+      font-family: 'Special Elite', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(44, 74, 124, 0.05);
+      padding: 4px 10px;
+      border-radius: 2px;
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
+    }
+    .member-tagline {
+      font-family: 'Crimson Pro', serif;
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--accent2);
+      margin-bottom: 1rem;
+      line-height: 1.4;
+    }
+    .member-about {
+      font-family: 'Crimson Pro', serif;
+      font-size: 0.95rem;
+      color: var(--text);
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+    
+    /* Socials */
+    .social-links {
+      display: flex;
+      gap: 1rem;
+      margin-top: auto;
+    }
+    .social-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg);
+      border: 1px solid var(--border-hi);
+      color: var(--accent);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .social-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Project Info Section */
+    .project-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-bottom: 4rem;
+    }
+    .info-card {
+      background: var(--glass);
+      border: 1px dashed var(--border-hi);
+      padding: 2rem;
+      border-radius: 4px;
+    }
+    .info-card h3 {
+      font-family: 'Special Elite', monospace;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      font-size: 1.2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+    .tech-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      margin-top: 1rem;
+    }
+    .tech-pill {
+      font-family: 'Special Elite', monospace;
+      font-size: 0.85rem;
+      background: var(--surface);
+      border: 1px solid var(--accent-dim);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 2px;
+      transition: all 0.2s;
+      box-shadow: 1px 1px 0 rgba(0,0,0,0.05);
+    }
+    .tech-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 2px 2px 0 rgba(44, 74, 124, 0.1);
+      background: var(--bg);
+    }
+
+    /* Timeline */
+    .timeline {
+      position: relative;
+      max-width: 800px;
+      margin: 0 auto 4rem;
+      padding: 2rem 0;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; left: 50%;
+      width: 2px;
+      background: var(--border-hi);
+      transform: translateX(-50%);
+    }
+    .timeline-item {
+      display: flex;
+      justify-content: flex-end;
+      padding-right: 50%;
+      position: relative;
+      margin-bottom: 2rem;
+    }
+    .timeline-item:nth-child(even) {
+      justify-content: flex-start;
+      padding-right: 0;
+      padding-left: 50%;
+    }
+    .timeline-content {
+      width: 80%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.5rem;
+      border-radius: 4px;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.04);
+      position: relative;
+    }
+    .timeline-item:nth-child(odd) .timeline-content { margin-right: 2rem; }
+    .timeline-item:nth-child(even) .timeline-content { margin-left: 2rem; }
+    
+    .timeline-dot {
+      position: absolute;
+      width: 16px; height: 16px;
+      background: var(--accent2);
+      border: 3px solid var(--bg);
+      border-radius: 50%;
+      top: 1.5rem;
+      right: -8px;
+      z-index: 2;
+    }
+    .timeline-item:nth-child(even) .timeline-dot {
+      right: auto;
+      left: -8px;
+    }
+    .timeline-date {
+      font-family: 'Special Elite', monospace;
+      color: var(--accent2);
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+    }
+    .timeline-title {
+      font-family: 'Crimson Pro', serif;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 1.2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Stats */
+    .stats-container {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 4rem;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+      border-radius: 4px;
+    }
+    .stat-num {
+      font-family: 'Special Elite', monospace;
+      font-size: 3rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+    .stat-label-team {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    @media (max-width: 768px) {
+      .project-grid { grid-template-columns: 1fr; }
+      .timeline::before { left: 20px; }
+      .timeline-item { padding-right: 0; padding-left: 40px; justify-content: flex-start; }
+      .timeline-item:nth-child(even) { padding-left: 40px; }
+      .timeline-item:nth-child(odd) .timeline-content, .timeline-item:nth-child(even) .timeline-content { margin: 0; width: 100%; }
+      .timeline-dot { left: 12px; right: auto; }
+      .timeline-item:nth-child(even) .timeline-dot { left: 12px; }
+      .stats-container { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .stats-container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  
+  <header class="nav-header">
+    <div class="logo">NEUROGUARD <span class="ver">v2.0</span></div>
+    <a href="/" class="back-link">
+      <i data-lucide="arrow-left" style="width:16px;height:16px"></i> Back to Dashboard
+    </a>
+  </header>
+
+  <div id="root"></div>
+
+  <script>
+    window.onerror = function(message, source, lineno, colno, error) {
+      document.body.innerHTML += '<div style="color:red; font-size: 20px; z-index:9999; position:absolute; top:0; left:0; background:white; padding: 20px; border: 5px solid red;">' + 
+        '<strong>JAVASCRIPT ERROR:</strong><br>' + message + '<br>' + (error ? error.stack : '') + '</div>';
+      fetch('/debug_error', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message, source: source, lineno: lineno, colno: colno, stack: error ? error.stack : '' })
+      });
+    };
+    window.addEventListener('unhandledrejection', function(event) {
+      document.body.innerHTML += '<div style="color:red; font-size: 20px; z-index:9999; position:absolute; top:0; left:0; background:white; padding: 20px; border: 5px solid red;">' + 
+        '<strong>PROMISE REJECTION:</strong><br>' + event.reason + '</div>';
+    });
+  </script>
+
+  <!-- React Application -->
+  {% raw %}
+
+  <script type="text/babel" data-presets="react">
+    /** @jsx React.createElement */
+    /** @jsxFrag React.Fragment */
+    const { useState, useEffect } = React;
+
+    const teamMembers = [
+      {
+        id: 1,
+        name: "N.V.S. AKHIL",
+        roll: "A25126510372",
+        tagline: "Building ideas into reality through clean code and innovative thinking.",
+        about: "Akhil enjoys solving challenging problems and exploring modern software technologies. He is passionate about creating impactful solutions that blend creativity with engineering excellence.",
+        avatar: "https://ui-avatars.com/api/?name=NVS+Akhil&background=2c4a7c&color=f4f1ea&size=200"
+      },
+      {
+        id: 2,
+        name: "D MEGHANA SREE",
+        roll: "A25126510342",
+        tagline: "Driven by curiosity, inspired by technology.",
+        about: "Meghana believes technology can transform lives when combined with thoughtful design. She continuously explores new tools and concepts to create meaningful digital experiences.",
+        avatar: "https://ui-avatars.com/api/?name=Meghana+Sree&background=6b4c2a&color=f4f1ea&size=200"
+      },
+      {
+        id: 3,
+        name: "KAVURI TARUN",
+        roll: "A25126510351",
+        tagline: "Turning complex challenges into elegant solutions.",
+        about: "Tarun enjoys working on innovative projects that require analytical thinking and teamwork. His focus lies in building efficient and scalable software systems.",
+        avatar: "https://ui-avatars.com/api/?name=Kavuri+Tarun&background=3e5c4d&color=f4f1ea&size=200"
+      },
+      {
+        id: 4,
+        name: "ALETI LAHARI",
+        roll: "A25126510331",
+        tagline: "Creativity meets technology in every project.",
+        about: "Lahari is passionate about user-focused development and collaborative innovation. She enjoys transforming ideas into practical applications that deliver value.",
+        avatar: "https://ui-avatars.com/api/?name=Aleti+Lahari&background=d97736&color=f4f1ea&size=200"
+      },
+      {
+        id: 5,
+        name: "K GANGA BHAVANI",
+        roll: "A25126510356",
+        tagline: "Learning, innovating, and growing through technology.",
+        about: "Ganga Bhavani is enthusiastic about emerging technologies and continuous learning. She enjoys contributing to projects that encourage innovation and technical excellence.",
+        avatar: "https://ui-avatars.com/api/?name=Ganga+Bhavani&background=b84d4d&color=f4f1ea&size=200"
+      }
+    ];
+
+    const milestones = [
+      { date: "August 2025", title: "Project Inception", desc: "Initial planning and requirement gathering for the NeuroGuard driver monitoring system." },
+      { date: "September 2025", title: "Core ML Development", desc: "Implementation of MediaPipe face mesh and drowsiness detection algorithms." },
+      { date: "October 2025", title: "Dashboard Integration", desc: "Building the real-time Flask+SocketIO backend and React frontend." },
+      { date: "November 2025", title: "Testing & Refinement", desc: "Extensive testing for accuracy, optimizing WebRTC frame rates." },
+      { date: "December 2025", title: "Final Deployment", desc: "Launch of v2.0 with the paper-themed UI and team portfolio." }
+    ];
+
+    function TeamMemberCard({ member }) {
+      return (
+        <div className="glass-card">
+          <div className="avatar-wrap">
+            <img src={member.avatar} alt="" className="avatar" />
+          </div>
+          <h3 className="member-name">{member.name}</h3>
+          <div className="member-roll">{member.roll}</div>
+          <p className="member-tagline">"{member.tagline}"</p>
+          <p className="member-about">{member.about}</p>
+          
+          <div className="social-links">
+            <button className="social-btn"><i data-lucide="github" style={{width: 18, height: 18}}></i></button>
+            <button className="social-btn"><i data-lucide="linkedin" style={{width: 18, height: 18}}></i></button>
+            <button className="social-btn"><i data-lucide="mail" style={{width: 18, height: 18}}></i></button>
+          </div>
+        </div>
+      );
+    }
+
+    function PortfolioPage() {
+      const [projInfo, setProjInfo] = useState(null);
+
+      useEffect(() => {
+        if (window.lucide) {
+          lucide.createIcons();
+        }
+        // Fetch project info dynamically
+        fetch('/api/project_info')
+          .then(res => res.json())
+          .then(data => setProjInfo(data))
+          .catch(err => console.error("Failed to fetch project info:", err));
+      }, []);
+
+      return (
+        <div>
+          {/* Hero Section */}
+          <section className="hero">
+            <h1>Meet Our Team</h1>
+            <p className="subtitle">Behind every successful project is a team driven by innovation, collaboration, and a passion for technology.</p>
+            
+            <div className="college-card">
+              <div className="college-name">Anil Neerukonda Institute of Technology and Sciences (ANITS)</div>
+              <div className="branch-name">Branch: Computer Science and Engineering (CSE Core)</div>
+            </div>
+          </section>
+
+          <div className="container">
+            
+            {/* Stats */}
+            <div className="stats-container">
+              <div className="stat-box">
+                <div className="stat-num">5</div>
+                <div className="stat-label-team">Team Members</div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-num">{projInfo ? projInfo.technologies.length : 7}</div>
+                <div className="stat-label-team">Technologies</div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-num">12+</div>
+                <div className="stat-label-team">Components</div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-num">10k+</div>
+                <div className="stat-label-team">Lines of Code</div>
+              </div>
+            </div>
+
+            {/* Team Grid */}
+            <h2 className="section-title">The Developers</h2>
+            <div className="team-grid">
+              {teamMembers.map(member => (
+                <TeamMemberCard key={member.id} member={member} />
+              ))}
+            </div>
+
+            {/* Project Info & Tech Stack */}
+            <h2 className="section-title">Project Architecture</h2>
+            {projInfo && (
+              <div className="project-grid">
+                <div className="info-card">
+                  <h3>About {projInfo.projectName}</h3>
+                  <p style={{fontFamily: "'Crimson Pro', serif", color: "var(--text)", lineHeight: 1.6, marginBottom: "1rem"}}>
+                    {projInfo.projectDescription}
+                  </p>
+                  <p style={{fontFamily: "'Special Elite', monospace", fontSize: "0.85rem", color: "var(--muted)"}}>
+                    Version: {projInfo.version} <br/>
+                    Deployment: {projInfo.deployment}
+                  </p>
+                </div>
+                
+                <div className="info-card">
+                  <h3>Tech Stack Showcase</h3>
+                  <div className="tech-pills">
+                    {projInfo.technologies.map(tech => (
+                      <span key={tech} className="tech-pill">{tech}</span>
+                    ))}
+                  </div>
+                  
+                  <h3 style={{marginTop: "2rem"}}>Backend & APIs</h3>
+                  <div className="tech-pills">
+                    {projInfo.backend.concat(projInfo.apis).map(item => (
+                      <span key={item} className="tech-pill">{item}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Timeline */}
+            <h2 className="section-title">Development Timeline</h2>
+            <div className="timeline">
+              {milestones.map((m, idx) => (
+                <div className="timeline-item" key={idx}>
+                  <div className="timeline-dot"></div>
+                  <div className="timeline-content">
+                    <div className="timeline-date">{m.date}</div>
+                    <div className="timeline-title">{m.title}</div>
+                    <p style={{fontFamily: "'Crimson Pro', serif", color: "var(--text)", fontSize: "0.95rem"}}>{m.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<PortfolioPage />);
+  </script>
+  {% endraw %}
+</body>
+</html>
