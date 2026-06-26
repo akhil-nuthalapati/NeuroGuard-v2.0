@@ -13,6 +13,9 @@ import numpy as np
 LEFT_EYE  = [362, 385, 387, 263, 373, 380]
 RIGHT_EYE = [33,  160, 158, 133, 153, 144]
 
+# How many continuous seconds below EAR threshold before DANGER is raised
+EAR_DANGER_SECONDS: float = 3.0
+
 
 def _dist(p1: np.ndarray, p2: np.ndarray) -> float:
     """Euclidean distance between two 2-D points."""
@@ -28,16 +31,26 @@ class EyeDetector:
     Args:
         ear_threshold: EAR value below which eye is considered closed.
         consecutive_frames: Frames of closure before drowsiness is flagged.
+        ear_danger_seconds: Continuous seconds below threshold before DANGER alert.
     """
 
-    def __init__(self, ear_threshold: float = 0.25, consecutive_frames: int = 20) -> None:
-        self.ear_threshold = ear_threshold
+    def __init__(
+        self,
+        ear_threshold: float = 0.25,
+        consecutive_frames: int = 20,
+        ear_danger_seconds: float = EAR_DANGER_SECONDS,
+    ) -> None:
+        self.ear_threshold      = ear_threshold
         self.consecutive_frames = consecutive_frames
+        self.ear_danger_seconds = ear_danger_seconds
 
         self._drowsy_frames: int = 0
         self._blink_timestamps: deque[float] = deque()
         self._eye_was_closed: bool = False
         self._total_blinks: int = 0
+
+        # Wall-clock tracking for sustained EAR danger
+        self._eye_closed_start: float | None = None
 
     # ------------------------------------------------------------------
     def calculate_ear(self, landmarks: list[Any], eye_indices: list[int]) -> float:
@@ -74,7 +87,8 @@ class EyeDetector:
 
         Returns:
             dict with keys: ear_left, ear_right, ear_avg, is_drowsy,
-                            drowsy_frames, blink_count, confidence.
+                            drowsy_frames, blink_count, confidence,
+                            eye_closed_secs, is_ear_danger.
         """
         ear_left  = self.calculate_ear(landmarks, LEFT_EYE)
         ear_right = self.calculate_ear(landmarks, RIGHT_EYE)
@@ -94,18 +108,41 @@ class EyeDetector:
         else:
             self._drowsy_frames = 0
 
+        # ── Sustained EAR danger tracking (wall-clock) ──────────────────
+        now = time.time()
+        if eye_closed:
+            if self._eye_closed_start is None:
+                self._eye_closed_start = now
+        else:
+            self._eye_closed_start = None
+
         is_drowsy  = self._drowsy_frames >= self.consecutive_frames
         confidence = min(1.0, self._drowsy_frames / max(1, self.consecutive_frames))
 
         return {
-            "ear_left":     round(ear_left, 4),
-            "ear_right":    round(ear_right, 4),
-            "ear_avg":      round(ear_avg, 4),
-            "is_drowsy":    is_drowsy,
-            "drowsy_frames": self._drowsy_frames,
-            "blink_count":  self._total_blinks,
-            "confidence":   round(confidence, 3),
+            "ear_left":       round(ear_left, 4),
+            "ear_right":      round(ear_right, 4),
+            "ear_avg":        round(ear_avg, 4),
+            "is_drowsy":      is_drowsy,
+            "drowsy_frames":  self._drowsy_frames,
+            "blink_count":    self._total_blinks,
+            "confidence":     round(confidence, 3),
+            "eye_closed_secs": round(self.eye_closed_duration_seconds, 2),
+            "is_ear_danger":  self.is_ear_danger,
         }
+
+    # ------------------------------------------------------------------
+    @property
+    def eye_closed_duration_seconds(self) -> float:
+        """Continuous seconds eyes have been below EAR threshold (0.0 when open)."""
+        if self._eye_closed_start is None:
+            return 0.0
+        return time.time() - self._eye_closed_start
+
+    @property
+    def is_ear_danger(self) -> bool:
+        """True when eyes have been continuously closed for >= ear_danger_seconds."""
+        return self.eye_closed_duration_seconds >= self.ear_danger_seconds
 
     # ------------------------------------------------------------------
     def get_blink_rate(self, window_seconds: float = 60.0) -> float:
@@ -128,7 +165,8 @@ class EyeDetector:
     # ------------------------------------------------------------------
     def reset(self) -> None:
         """Reset all counters and history."""
-        self._drowsy_frames = 0
+        self._drowsy_frames    = 0
         self._blink_timestamps.clear()
-        self._eye_was_closed = False
-        self._total_blinks = 0
+        self._eye_was_closed   = False
+        self._total_blinks     = 0
+        self._eye_closed_start = None

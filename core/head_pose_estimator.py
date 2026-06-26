@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections import deque
 from typing import Any
 
@@ -22,18 +23,31 @@ MODEL_POINTS_3D = np.array([
 # Corresponding MediaPipe landmark indices
 POSE_LM_INDICES = [1, 152, 263, 33, 287, 57]
 
+# Continuous tilt seconds before DANGER is raised
+TILT_DANGER_SECONDS: float = 5.0
+
 
 class HeadPoseEstimator:
     """
     Estimates head pose (pitch, yaw, roll) from MediaPipe landmarks using solvePnP.
 
     Args:
-        tilt_threshold: Pitch/yaw degrees beyond which nodding is flagged.
+        tilt_threshold:      Pitch/yaw degrees beyond which nodding is flagged.
+        tilt_danger_seconds: Continuous seconds in extreme tilt before DANGER alert.
     """
 
-    def __init__(self, tilt_threshold: float = 20.0) -> None:
-        self.tilt_threshold = tilt_threshold
+    def __init__(
+        self,
+        tilt_threshold: float = 20.0,
+        tilt_danger_seconds: float = TILT_DANGER_SECONDS,
+    ) -> None:
+        self.tilt_threshold      = tilt_threshold
+        self.tilt_danger_seconds = tilt_danger_seconds
+
         self._pitch_history: deque[float] = deque(maxlen=60)
+
+        # Wall-clock tracking for sustained extreme tilt
+        self._tilt_start: float | None = None
 
     # ------------------------------------------------------------------
     def _get_camera_matrix(self, frame_shape: tuple[int, ...]) -> np.ndarray:
@@ -55,7 +69,8 @@ class HeadPoseEstimator:
             landmarks: MediaPipe face mesh landmark list.
 
         Returns:
-            dict with keys: pitch, yaw, roll, is_nodding, tilt_direction, confidence.
+            dict with keys: pitch, yaw, roll, is_nodding, tilt_direction, confidence,
+                            tilt_secs, is_tilt_danger.
         """
         h, w = frame.shape[:2]
         image_points = np.array(
@@ -71,8 +86,13 @@ class HeadPoseEstimator:
         )
 
         if not success:
-            return {"pitch": 0.0, "yaw": 0.0, "roll": 0.0,
-                    "is_nodding": False, "tilt_direction": "center", "confidence": 0.0}
+            # Clear tilt timer on failure
+            self._tilt_start = None
+            return {
+                "pitch": 0.0, "yaw": 0.0, "roll": 0.0,
+                "is_nodding": False, "tilt_direction": "center", "confidence": 0.0,
+                "tilt_secs": 0.0, "is_tilt_danger": False,
+            }
 
         rot_mat, _ = cv2.Rodrigues(rvec)
         pose_mat   = cv2.hconcat([rot_mat, tvec])
@@ -86,7 +106,15 @@ class HeadPoseEstimator:
 
         self._pitch_history.append(pitch)
 
-        is_nodding = abs(pitch) > self.tilt_threshold
+        is_nodding = abs(pitch) > self.tilt_threshold or abs(yaw) > self.tilt_threshold
+
+        # ── Sustained tilt danger tracking (wall-clock) ─────────────────
+        now = time.time()
+        if is_nodding:
+            if self._tilt_start is None:
+                self._tilt_start = now
+        else:
+            self._tilt_start = None
 
         if abs(pitch) > abs(yaw):
             tilt_direction = "down" if pitch > 0 else "up"
@@ -102,7 +130,22 @@ class HeadPoseEstimator:
             "is_nodding":     is_nodding,
             "tilt_direction": tilt_direction,
             "confidence":     round(confidence, 3),
+            "tilt_secs":      round(self.tilt_duration_seconds, 2),
+            "is_tilt_danger": self.is_tilt_danger,
         }
+
+    # ------------------------------------------------------------------
+    @property
+    def tilt_duration_seconds(self) -> float:
+        """Continuous seconds the head has been in an extreme tilt (0.0 when centered)."""
+        if self._tilt_start is None:
+            return 0.0
+        return time.time() - self._tilt_start
+
+    @property
+    def is_tilt_danger(self) -> bool:
+        """True when head has been in extreme tilt for >= tilt_danger_seconds."""
+        return self.tilt_duration_seconds >= self.tilt_danger_seconds
 
     # ------------------------------------------------------------------
     def detect_microsleep(self, window: int = 30) -> bool:
@@ -127,5 +170,6 @@ class HeadPoseEstimator:
 
     # ------------------------------------------------------------------
     def reset(self) -> None:
-        """Reset pitch history."""
+        """Reset pitch history and tilt timer."""
         self._pitch_history.clear()
+        self._tilt_start = None

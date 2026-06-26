@@ -198,9 +198,41 @@ def run_detection(
                     if head.detect_microsleep():
                         level = max(level, 2)
 
-                    metrics["fatigue_score"] = fatigue
-                    metrics["alert_level"]   = level
+                    # ── New danger / warning conditions ───────────────────────
+                    ear_danger     = eye_res["is_ear_danger"]       # EAR below thr ≥3s
+                    yawn_warning   = yawn_res["is_frequent_yawning"] # ≥4 yawns/min
+                    tilt_danger    = head_res["is_tilt_danger"]      # extreme tilt ≥5s
+                    fatigue_danger = fatigue >= 50.0                 # overall score ≥50%
 
+                    # Escalate alert level based on new conditions
+                    if ear_danger or tilt_danger or fatigue_danger:
+                        level = max(level, 2)  # DANGER
+                    if yawn_warning:
+                        level = max(level, 1)  # WARNING
+
+                    metrics["fatigue_score"]   = fatigue
+                    metrics["alert_level"]     = level
+
+                    # Per-condition enriched metrics (auto-forwarded to Flask)
+                    metrics["ear_danger"]       = ear_danger
+                    metrics["yawn_warning"]     = yawn_warning
+                    metrics["tilt_danger"]      = tilt_danger
+                    metrics["fatigue_danger"]   = fatigue_danger
+                    metrics["eye_closed_secs"]  = eye_res["eye_closed_secs"]
+                    metrics["tilt_secs"]        = head_res["tilt_secs"]
+                    metrics["yawn_rate_min"]    = yawn_res["yawn_rate_min"]
+
+                    # ── Fire named-trigger sounds (independent cooldowns) ─────
+                    if ear_danger:
+                        alert.trigger_danger("ear_sustained")
+                    if tilt_danger:
+                        alert.trigger_danger("tilt_sustained")
+                    if fatigue_danger:
+                        alert.trigger_danger("fatigue_threshold")
+                    if yawn_warning:
+                        alert.trigger_warning("yawn_rate")
+
+                    # Legacy level-based trigger (handles standard drowsiness)
                     alert.trigger(level, metrics)
                     sess.update(metrics)
                     frame = alert.draw_overlay(frame, level, metrics)

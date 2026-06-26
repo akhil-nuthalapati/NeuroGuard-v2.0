@@ -56,6 +56,41 @@ def api_session():
 
 
 
+@app.route("/api/alerts")
+def api_alerts():
+    """Return a clean summary of all active danger/warning trigger conditions."""
+    with _main._lock:
+        data = dict(_main.latest_metrics)
+
+    ear_danger     = bool(data.get("ear_danger",     False))
+    yawn_warning   = bool(data.get("yawn_warning",   False))
+    tilt_danger    = bool(data.get("tilt_danger",    False))
+    fatigue_danger = bool(data.get("fatigue_danger", False))
+
+    active: list[str] = []
+    if ear_danger:
+        active.append("ear_sustained")
+    if yawn_warning:
+        active.append("yawn_rate")
+    if tilt_danger:
+        active.append("tilt_sustained")
+    if fatigue_danger:
+        active.append("fatigue_threshold")
+
+    return jsonify({
+        "ear_danger":       ear_danger,
+        "yawn_warning":     yawn_warning,
+        "tilt_danger":      tilt_danger,
+        "fatigue_danger":   fatigue_danger,
+        "eye_closed_secs":  round(float(data.get("eye_closed_secs",  0.0)), 2),
+        "tilt_secs":        round(float(data.get("tilt_secs",        0.0)), 2),
+        "yawn_rate_min":    round(float(data.get("yawn_rate_min",    0.0)), 2),
+        "fatigue_score":    round(float(data.get("fatigue_score",    0.0)), 2),
+        "alert_level":      int(data.get("alert_level", 0)),
+        "active_triggers":  active,
+    })
+
+
 @app.route("/api/report/<session_id>")
 def api_report(session_id: str):
     """Download PNG report for a given session ID."""
